@@ -8,19 +8,21 @@ class Mode(Enum):
     RANDOM = 0,
     DEPTH_FIRST = 1
     BREADTH_FIRST = 2,
-    UNIFORM = 3
+    UNIFORM = 3,
+    GREEDY= 4,
+    A_STAR = 5
      # Add more options here
 
-LOOP_DELAY = 500 # reduce this to speed-up the game. (Is in milliseconds)
+LOOP_DELAY = 250 # reduce this to speed-up the game. (Is in milliseconds)
 
 # The code we have provided, creates two pacmen. Both of them select RANDOM headings.
 # The length of the PACMEN_MODES array determines how many pacmen are created (and the content controls what mode the pacmen are in).
 # You will want to change this when evaluating your approaches.
-PACMEN_MODES = [Mode.DEPTH_FIRST, Mode.UNIFORM, Mode.BREADTH_FIRST] 
+PACMEN_MODES = [Mode.DEPTH_FIRST, Mode.BREADTH_FIRST, Mode.UNIFORM, Mode.GREEDY, Mode.A_STAR] 
 
 MAX_LIVES = 3
 
-NUMBER_OF_PELLETS = 50
+NUMBER_OF_PELLETS = 100
 
 NUMBER_OF_GHOSTS = 7
 

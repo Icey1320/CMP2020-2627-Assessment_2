@@ -48,6 +48,18 @@ class Pacman(Agent):
                 if ((len(self.path) == 0) or
                     (self.target_pellet not in self.world.get_pellets())):
                     self.path, self.target_pellet = self.uniform_search()
+            elif self.mode == Mode.GREEDY:
+                # check if path to the pellets has been found 
+                # and if pellet is still at the location
+                if ((len(self.path) == 0) or
+                    (self.target_pellet not in self.world.get_pellets())):
+                    self.path, self.target_pellet = self.greedy_search()
+            elif self.mode == Mode.A_STAR:
+                # check if path to the pellets has been found 
+                # and if pellet is still at the location
+                if ((len(self.path) == 0) or
+                    (self.target_pellet not in self.world.get_pellets())):
+                    self.path, self.target_pellet = self.a_star_search()
 
             if len(self.path) != 0:
                 self.direction = self.path.pop(0)
@@ -148,16 +160,92 @@ class Pacman(Agent):
         print("Failed to find a path")
         return [], None
 
+    def greedy_search(self):
+        node = Node(self.pose, None, None)
 
+        goal = self.find_closest_pellet()
+        
+        frontiers = [node] 
+        explored = []        
+        
+        while frontiers:
+            node = min(frontiers, key=lambda x: x.h) # find the lowest costing item
+            frontiers.remove(node) # remove the item from frontiers
+            
+            if node.pose == goal:
+                print("Found goal at cost ", node.h)
+                return self.recover_plan(node), node.pose
+                
+            explored.append(node)
+            
+            for action in self.world.get_actions(node.pose):
+                child = self.create_greedy_child_node(node, action, goal)
+                if child not in explored and child not in frontiers:
+                    frontiers.append(child)                    
+                elif child in frontiers and child.h < frontiers[frontiers.index(child)].h:
+                    frontiers[frontiers.index(child)] = child # replacement                                                
+        
+        print("Failed to find a path")
+        return [], None
+
+    def a_star_search(self):
+        node = Node(self.pose, None, None)
+
+        goal = self.find_closest_pellet()
+        
+        frontiers = [node] 
+        explored = []        
+        
+        while frontiers:
+            node = min(frontiers, key=lambda x: x.f) # find the lowest costing item
+            frontiers.remove(node) # remove the item from frontiers
+            
+            if node.pose == goal:
+                print("Found goal at cost ", node.f)
+                return self.recover_plan(node), node.pose
+                
+            explored.append(node)
+            
+            for action in self.world.get_actions(node.pose):
+                child = self.create_a_star_child_mode(node, action, goal)
+                if child not in explored and child not in frontiers:
+                    frontiers.append(child)                    
+                elif child in frontiers and child.f < frontiers[frontiers.index(child)].f:
+                    frontiers[frontiers.index(child)] = child # replacement                                                
+        
+        print("Failed to find a path")
+        return [], None
+    
     def find_heading_from_path(self):
         """Changing the direction according to the next cell in the path"""
         self.direction = self.path.pop(0)
 
+    def find_closest_pellet(self):
+        pellets = self.world.get_pellets()
+        closest_pellet = pellets[0]
+        
+        for pellet in pellets:
+            dis_1 = self.pose.distance_to(pellet)
+            dis_2 = self.pose.distance_to(closest_pellet)
+            if(dis_1 < dis_2):
+                closest_pellet = pellet
+
+        return closest_pellet
 
     def create_child_node(self, parent, action):
         successor_state = self.world.get_successor_state(parent.pose, action, not self.is_visible)
         return Node(successor_state, parent, action)
 
+    def create_greedy_child_node(self, parent, action, goal):
+        child = self.create_child_node(parent, action)
+        child.h = child.pose.distance_to(goal)
+        return child
+
+    def create_a_star_child_mode(self, parent, action, goal):
+        child = self.create_child_node(parent, action)
+        child.h = child.pose.distance_to(goal)
+        child.f = child.h + child.g
+        return child
 
     def recover_plan(self, child):
         plan = []
