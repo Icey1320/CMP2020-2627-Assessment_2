@@ -6,6 +6,7 @@ Contains the Pacman class
 from config import Mode, MAX_LIVES
 from agent import Agent
 from pose import Direction
+from node import Node
 
 
 class Pacman(Agent):
@@ -19,7 +20,9 @@ class Pacman(Agent):
         self.lives = MAX_LIVES 
 
         self.path = []
-        
+
+        self.target_pellet = None
+
     def find_next_heading(self):   
         """ Sets the direction the pacman should head in """
         if self.mode == Mode.RANDOM:   
@@ -27,19 +30,22 @@ class Pacman(Agent):
         elif self.mode == Mode.DEPTH_FIRST:
             # check if path to the pellets has been found 
             # and if pellet is still at the location
-            if ((len(self.path) == 0) or 
-                (self.path[0] not in self.world.get_pellets())):
-                self.depth_first()
+            if ((len(self.path) == 0) or
+                (self.target_pellet not in self.world.get_pellets())):
+                self.path, self.target_pellet = self.depth_first()
 
-            self.find_heading_from_path()
+            if len(self.path) != 0:
+                self.direction = self.path.pop(0)
+
         elif self.mode == Mode.BREADTH_FIRST:
             # check if path to the pellets has been found 
             # and if pellet is still at the location
-            if ((len(self.path) == 0) or 
-                (self.path[0] not in self.world.get_pellets())):
-                    self.breadth_first()
+            if ((len(self.path) == 0) or
+                (self.target_pellet not in self.world.get_pellets())):
+                self.path, self.target_pellet = self.breadth_first()
 
-            self.find_heading_from_path()
+            if len(self.path) != 0:
+                self.direction = self.path.pop(0)
 
         #elif self.mode == ...
         
@@ -52,125 +58,81 @@ class Pacman(Agent):
       
     def depth_first(self):
         """Finds a path towards the nearest pellet using depth first search"""
-        # Initialize Stack, Path list and Visited_Location array
-        Stack = []
-        Path = []
-        Visited_Location = []
 
-        # adding current location to stack
-        Stack.append(self.pose)
+        node = Node(self.pose, None, None)
 
-        is_destination_reached = False
+        # goal test:
+        if node.pose in self.world.get_pellets():
+            print("Initial state and goal are the same")
+            return [], None
         
-        while not is_destination_reached: 
-            current_location = Stack.pop()
-            Path.append(current_location)
+        frontiers = [node] 
+        explored = []
 
-            neighbour_cell = None
-            count_added_cell = 0
-
-            for dir in Direction:
-                neighbour_cell = current_location.get_neighbour(dir)
-                
-                if (self.world.is_traversable(neighbour_cell) and 
-                    (neighbour_cell not in Visited_Location)):
-                    Stack.append(neighbour_cell)
-                    count_added_cell+=1
-                    
-                    # checking for pellet
-                    if neighbour_cell in self.world.get_pellets(): 
-                        # setting the path to pellet
-                        Path.append(neighbour_cell)
-                        Path = list(reversed(Path))
-                        self.path = Path
-
-                        # ending the search
-                        is_destination_reached = True
-                        break
-
-            # marking the current location as visited
-            Visited_Location.append(current_location)
-
-            # check if no new neighbour were added from current location
-            # this tells us if it's a dead-end
-            if count_added_cell == 0:
-                
-                # removing all cell from path that are dead-end
-                keep_removing = True
-                while keep_removing:
-                    for cell in reversed(Path):
-                        # check if any neighbour is visitable
-                        count_added_cell = 0
-                        for dir in Direction:
-                            neighbour_cell = cell.get_neighbour(dir)
-                            if (self.world.is_traversable(neighbour_cell) and 
-                                (neighbour_cell not in Visited_Location)):
-                                count_added_cell += 1
-                        
-                        # remove if cell is a dead-end, or stop if its not.
-                        if count_added_cell == 0:
-                            Path.pop()
-                        else:
-                            keep_removing = False
-
+        while frontiers:
+            node = frontiers.pop(0)
+            
+            explored.append(node)
+            
+            # for each action the pacman can take
+            for action in self.world.get_actions(node.pose):
+                child = self.create_child_node(node, action) 
+                if child not in explored and child not in frontiers:   
+                    if child.pose in self.world.get_pellets():
+                        print("Found goal")
+                        return self.recover_plan(child), child.pose
+                    frontiers.insert(0, child)  # add to front                        
+        
+        print("Failed to find a path")
+        return [], None
+       
+        
     def breadth_first(self):
         """Finds a path towards the nearest pellet using breadth first search"""
-        # Initialize queue and visited array
-        Queue = []
-        Visited_Location = []
-
-        # Add the current pacman location to the queue
-        Queue.append([self.pose])
-
-        is_destination_reached = False
-        while not is_destination_reached:
-
-            # dequeue a new path and location
-            current_path = Queue.pop(0)
-            current_location = current_path[-1]
-
-            neighbour_cell = None
-            for dir in Direction:
-                neighbour_cell = current_location.get_neighbour(dir)
-
-                if (self.world.is_traversable(neighbour_cell) and 
-                    (neighbour_cell not in Visited_Location)):
-                    
-                    # add a new path leading to this neighbour
-                    new_path = current_path.copy()
-                    new_path.append(neighbour_cell)
-                    Queue.append(new_path)
-                    
-                    if neighbour_cell in self.world.get_pellets():
-                        # setting the path to pellet
-                        self.path = list(reversed(new_path))
-
-                        # ending the search
-                        is_destination_reached = True
-                        break
-
-            Visited_Location.append(current_location)
-
+        node = Node(self.pose, None, None)
+        
+        # goal test:
+        if node.pose in self.world.get_pellets():
+            print("Initial state and goal are the same")
+            return [], None
+        
+        frontiers = [node] 
+        explored = []        
+        
+        while frontiers:
+            node = frontiers.pop(0)
+            
+            explored.append(node)
+            
+            for action in self.world.get_actions(node.pose):
+                child = self.create_child_node(node, action)
+                if child not in explored and child not in frontiers:
+                    if child.pose in self.world.get_pellets():
+                        print("Found goal")
+                        return self.recover_plan(child), child.pose
+                    frontiers.append(child) # add to the end
+                            
+        
+        print("Failed to find a path")
+        return [], None
+        
     def find_heading_from_path(self):
         """Changing the direction according to the next cell in the path"""
-        next_loc = self.path.pop()
+        self.direction = self.path.pop(0)
 
-        if(self.pose == next_loc):
-            next_loc = self.path.pop()
-                    
-        x_diff =  next_loc.x - self.pose.x
-        y_diff =  next_loc.y - self.pose.y
+    def create_child_node(self, parent, action):
+        successor_state = self.world.get_successor_state(parent.pose, action, not self.is_visible)
+        return Node(successor_state, parent, action)
+
+    def recover_plan(self, child):
+        plan = []
+        self.recover_plan_recursive(child, plan)
+        return plan
         
-        if(x_diff == 1):
-            self.direction = Direction.RIGHT
-        elif(x_diff == -1):
-            self.direction = Direction.LEFT
-        else:
-            if(y_diff == 1):
-                self.direction = Direction.DOWN
-            elif(y_diff == -1):
-                self.direction = Direction.UP
-    
+    def recover_plan_recursive(self, node, plan):
+        if node.parent:            
+            self.recover_plan_recursive(node.parent, plan)
+            plan.append(node.action)
     
     def eat(self):
         """ Pacman eats a pellet :) """

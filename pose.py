@@ -48,16 +48,5 @@ class Pose():
             return (self.x == other.x and self.y == other.y)
         return False
     
-    #Added section
-    def get_neighbour(self, direction):
-        """Returns the neigbouring cell's position in a given direction"""
-        if direction == Direction.RIGHT:
-            return Pose(self.x+1, self.y)
-        elif direction == Direction.LEFT:
-            return Pose(self.x-1, self.y)
-        elif direction == Direction.UP:
-            return Pose(self.x, self.y-1)
-        elif direction == Direction.DOWN:
-            return Pose(self.x, self.y+1)
     # End of Pose class
 #=======================
