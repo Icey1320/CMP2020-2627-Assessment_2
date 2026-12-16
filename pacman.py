@@ -27,22 +27,27 @@ class Pacman(Agent):
         """ Sets the direction the pacman should head in """
         if self.mode == Mode.RANDOM:   
             self.direction = self.select_random_heading()
-        elif self.mode == Mode.DEPTH_FIRST:
-            # check if path to the pellets has been found 
-            # and if pellet is still at the location
-            if ((len(self.path) == 0) or
-                (self.target_pellet not in self.world.get_pellets())):
-                self.path, self.target_pellet = self.depth_first()
+        else:
+            if self.mode == Mode.DEPTH_FIRST:
+                # check if path to the pellets has been found 
+                # and if pellet is still at the location
+                if ((len(self.path) == 0) or
+                    (self.target_pellet not in self.world.get_pellets())):
+                    self.path, self.target_pellet = self.depth_first()
 
-            if len(self.path) != 0:
-                self.direction = self.path.pop(0)
+            elif self.mode == Mode.BREADTH_FIRST:
+                # check if path to the pellets has been found 
+                # and if pellet is still at the location
+                if ((len(self.path) == 0) or
+                    (self.target_pellet not in self.world.get_pellets())):
+                    self.path, self.target_pellet = self.breadth_first()
 
-        elif self.mode == Mode.BREADTH_FIRST:
-            # check if path to the pellets has been found 
-            # and if pellet is still at the location
-            if ((len(self.path) == 0) or
-                (self.target_pellet not in self.world.get_pellets())):
-                self.path, self.target_pellet = self.breadth_first()
+            elif self.mode == Mode.UNIFORM:
+                # check if path to the pellets has been found 
+                # and if pellet is still at the location
+                if ((len(self.path) == 0) or
+                    (self.target_pellet not in self.world.get_pellets())):
+                    self.path, self.target_pellet = self.uniform_search()
 
             if len(self.path) != 0:
                 self.direction = self.path.pop(0)
@@ -115,25 +120,57 @@ class Pacman(Agent):
         
         print("Failed to find a path")
         return [], None
+
+
+    def uniform_search(self):
+        node = Node(self.pose, None, None)
         
+        frontiers = [node] 
+        explored = []        
+        
+        while frontiers:
+            node = min(frontiers, key=lambda x: x.g) # find the lowest costing item
+            frontiers.remove(node) # remove the item from frontiers
+            
+            if node.pose in self.world.get_pellets():
+                print("Found goal at cost ", node.g)
+                return self.recover_plan(node), node.pose
+                
+            explored.append(node)
+            
+            for action in self.world.get_actions(node.pose):
+                child = self.create_child_node(node, action)
+                if child not in explored and child not in frontiers:
+                    frontiers.append(child)                    
+                elif child in frontiers and child.g < frontiers[frontiers.index(child)].g:
+                    frontiers[frontiers.index(child)] = child # replacement                                                
+        
+        print("Failed to find a path")
+        return [], None
+
+
     def find_heading_from_path(self):
         """Changing the direction according to the next cell in the path"""
         self.direction = self.path.pop(0)
+
 
     def create_child_node(self, parent, action):
         successor_state = self.world.get_successor_state(parent.pose, action, not self.is_visible)
         return Node(successor_state, parent, action)
 
+
     def recover_plan(self, child):
         plan = []
         self.recover_plan_recursive(child, plan)
         return plan
-        
+
+
     def recover_plan_recursive(self, node, plan):
         if node.parent:            
             self.recover_plan_recursive(node.parent, plan)
             plan.append(node.action)
-    
+
+
     def eat(self):
         """ Pacman eats a pellet :) """
         if self.is_alive() and self.world.remove_pellet_at_location(self.pose):
