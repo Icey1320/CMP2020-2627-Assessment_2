@@ -33,8 +33,8 @@ class Game():
             self.world.add_pellet(pellet)
         
         # setup ghosts
-        for i in range(config.NUMBER_OF_GHOSTS):
-            ghost = Ghost(self.world, self.world.get_random_unoccupied_tb_edge_pose())
+        for mode in config.GHOSTS_MODES:
+            ghost = Ghost(self.world, self.world.get_random_unoccupied_tb_edge_pose(), mode)
             self.world.add_ghost(ghost)
         
         # show initial world state

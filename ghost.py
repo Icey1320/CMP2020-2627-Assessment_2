@@ -7,15 +7,16 @@ Contains the Ghost class
 import random
 from pose import Direction, Pose
 from agent import Agent
+from config import Mode
 
 
 class Ghost(Agent):
     """ Class to represent the Ghost agents """
     
-    def __init__(self, world, pose, direction=Direction.RIGHT):
-        super().__init__(world, pose, direction)        
+    def __init__(self, world, pose, mode, direction=Direction.RIGHT):
+        super().__init__(world, pose, direction)  
+        self.mode = mode      
         self.start_pose = pose              
-        
         
     def find_next_heading(self):
         """Sets the direction to ghost should head in """
@@ -30,8 +31,26 @@ class Ghost(Agent):
                 self.direction = self.select_random_heading()                           
         else: 
             # Ghost returning to start location after having eaten a pacman.
-            #  currently, the Ghost walks through walls to return to the start.
-            self.direction = self.location_heading(self.start_pose)        
+            # It chooses a search algorithm for going back to the start, based on the mode selected.
+            if len(self.path) == 0:
+                if self.mode == Mode.DEPTH_FIRST:
+                    goals = [self.start_pose]
+                    self.path = self.depth_first(goals)
+                elif self.mode == Mode.BREADTH_FIRST:
+                    goals = [self.start_pose]
+                    self.path = self.breadth_first(goals)
+                elif self.mode == Mode.UNIFORM:
+                    goals = [self.start_pose]
+                    self.path = self.uniform_search(goals)
+                elif self.mode == Mode.GREEDY:
+                    goal = self.start_pose
+                    self.path = self.greedy_search(goal)
+                elif self.mode == Mode.A_STAR:
+                    goal = self.start_pose
+                    self.path = self.a_star_search(goal)
+
+            if len(self.path) != 0:
+                self.direction = self.path.pop(0)
                         
             
     def pacman_direction(self):
