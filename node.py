@@ -23,6 +23,7 @@ class Node():
         
         self.h = 0
         self.f = 0
+        self.p = 0
 
     def __repr__(self):
         return f"<Node location:{self.pose} action:{self.action}>"
