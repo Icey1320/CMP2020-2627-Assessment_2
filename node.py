@@ -1,6 +1,7 @@
 """ game_main.py
 #
 # Contains the Game class and the code to start-up the applications
+Written by: Agrim Verma
 # 
 """
 
