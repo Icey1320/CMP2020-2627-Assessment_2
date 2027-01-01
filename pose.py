@@ -4,6 +4,7 @@
 
  Written by: Simon Parsons
  Modified by: Helen Harman
+ Enhanced/added features by: Agrim Verma
 """
 
 import math
